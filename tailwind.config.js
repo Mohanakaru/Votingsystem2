@@ -1,0 +1,117 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50: '#f0f4ff',
+          100: '#dbe4ff',
+          200: '#bac8ff',
+          300: '#91a7ff',
+          400: '#748ffc',
+          500: '#5c7cfa',
+          600: '#4c6ef5',
+          700: '#4263eb',
+          800: '#3b5bdb',
+          900: '#364fc7',
+        },
+        accent: {
+          50: '#fff0f6',
+          100: '#ffdeeb',
+          200: '#fcc2d7',
+          300: '#faa2c1',
+          400: '#f783ac',
+          500: '#e64980',
+          600: '#d6336c',
+          700: '#c2255c',
+          800: '#a61e4d',
+          900: '#8c1b41',
+        },
+        surface: {
+          50: '#ffffff',
+          100: '#f8f9fc',
+          200: '#f1f3f9',
+          300: '#e9ecf5',
+          400: '#dde1ed',
+          500: '#c5cad8',
+        },
+      },
+      animation: {
+        'fade-in-up': 'fade-in-up 0.6s cubic-bezier(0.16,1,0.3,1)',
+        'float': 'float 6s ease-in-out infinite',
+        'float-delayed': 'float 6s ease-in-out 2s infinite',
+        'float-slow': 'float 8s ease-in-out 1s infinite',
+        'pulse-soft': 'pulse-soft 3s ease-in-out infinite',
+        'slide-in-left': 'slide-in-left 0.5s cubic-bezier(0.16,1,0.3,1)',
+        'slide-in-right': 'slide-in-right 0.5s cubic-bezier(0.16,1,0.3,1)',
+        'scale-in': 'scale-in 0.4s cubic-bezier(0.16,1,0.3,1)',
+        'shimmer': 'shimmer 2s linear infinite',
+        'bounce-in': 'bounce-in 0.6s cubic-bezier(0.34,1.56,0.64,1)',
+        'gradient-shift': 'gradient-shift 8s ease infinite',
+        'spin-slow': 'spin 20s linear infinite',
+      },
+      keyframes: {
+        'fade-in-up': {
+          '0%': { opacity: 0, transform: 'translateY(20px)' },
+          '100%': { opacity: 1, transform: 'translateY(0)' },
+        },
+        'float': {
+          '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+          '50%': { transform: 'translateY(-20px) rotate(2deg)' },
+        },
+        'pulse-soft': {
+          '0%, 100%': { opacity: 1 },
+          '50%': { opacity: 0.7 },
+        },
+        'slide-in-left': {
+          '0%': { opacity: 0, transform: 'translateX(-30px)' },
+          '100%': { opacity: 1, transform: 'translateX(0)' },
+        },
+        'slide-in-right': {
+          '0%': { opacity: 0, transform: 'translateX(30px)' },
+          '100%': { opacity: 1, transform: 'translateX(0)' },
+        },
+        'scale-in': {
+          '0%': { opacity: 0, transform: 'scale(0.9)' },
+          '100%': { opacity: 1, transform: 'scale(1)' },
+        },
+        'shimmer': {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        'bounce-in': {
+          '0%': { opacity: 0, transform: 'scale(0.3)' },
+          '50%': { transform: 'scale(1.05)' },
+          '70%': { transform: 'scale(0.9)' },
+          '100%': { opacity: 1, transform: 'scale(1)' },
+        },
+        'gradient-shift': {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
+      },
+      boxShadow: {
+        'card': '0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06)',
+        'card-hover': '0 4px 16px rgba(0,0,0,0.08), 0 8px 32px rgba(76,110,245,0.12)',
+        'elevated': '0 8px 32px rgba(0,0,0,0.08), 0 16px 48px rgba(76,110,245,0.1)',
+        '3d': '0 4px 0 rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06)',
+        '3d-hover': '0 2px 0 rgba(0,0,0,0.08), 0 12px 32px rgba(76,110,245,0.15)',
+        '3d-active': '0 1px 0 rgba(0,0,0,0.1), 0 2px 8px rgba(0,0,0,0.08)',
+        'inner-glow': 'inset 0 1px 2px rgba(255,255,255,0.8), 0 4px 16px rgba(76,110,245,0.15)',
+        'gradient': '0 4px 16px rgba(76,110,245,0.25)',
+      },
+      backgroundImage: {
+        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+        'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
+        'hero-gradient': 'linear-gradient(135deg, #4c6ef5 0%, #7c3aed 50%, #e64980 100%)',
+        'card-gradient': 'linear-gradient(135deg, #ffffff 0%, #f8f9fc 100%)',
+        'btn-gradient': 'linear-gradient(135deg, #4c6ef5 0%, #7c3aed 100%)',
+        'accent-gradient': 'linear-gradient(135deg, #7c3aed 0%, #e64980 100%)',
+        'success-gradient': 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        'surface-gradient': 'linear-gradient(180deg, #ffffff 0%, #f1f3f9 100%)',
+      },
+    },
+  },
+  plugins: [],
+};
