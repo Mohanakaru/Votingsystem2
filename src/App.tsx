@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './hooks/useAuth';
+import { AuthProvider } from './hooks/AuthProvider';
+import { useAuth } from './hooks/useAuth';
 import { ToastProvider } from './components/common/Toast';
 import AdminLayout from './components/admin/AdminLayout';
 import VoterLayout from './components/voter/VoterLayout';
@@ -20,9 +21,20 @@ import VoterElectionList from './pages/voter/VoterElectionList';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role: 'admin' | 'voter' }) {
   const { user, role: userRole, loading } = useAuth();
-  if (loading) return <LoadingScreen />;
-  if (!user) return <Navigate to="/auth" replace />;
-  if (userRole !== role) return <Navigate to="/" replace />;
+  console.log('[ProtectedRoute] Check:', { path: window.location.pathname, role, user: user?.email, userRole, loading });
+  if (loading) {
+    console.log('[ProtectedRoute] Rendering LoadingScreen');
+    return <LoadingScreen />;
+  }
+  if (!user) {
+    console.log('[ProtectedRoute] No user found. Redirecting to /auth');
+    return <Navigate to="/auth" replace />;
+  }
+  if (userRole !== role) {
+    console.log(`[ProtectedRoute] Role mismatch: userRole=${userRole}, expected=${role}. Redirecting to /`);
+    return <Navigate to="/" replace />;
+  }
+  console.log('[ProtectedRoute] Access granted, rendering component');
   return <>{children}</>;
 }
 

@@ -1,16 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../components/common/Toast';
-import { ArrowLeft, X, Plus } from 'lucide-react';
+import { ArrowLeft, X, Plus, Layout } from 'lucide-react';
+import { ELECTION_TEMPLATES } from '../../lib/templates';
 
 export default function ElectionCreate() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
+
+  // Restore form from sessionStorage so data survives page refresh
+  const DRAFT_KEY = 'election_create_draft';
+  const savedDraft = sessionStorage.getItem(DRAFT_KEY);
+  const [form, setForm] = useState(savedDraft ? JSON.parse(savedDraft) : {
     title: '',
     description: '',
     banner_url: '',
@@ -19,9 +24,15 @@ export default function ElectionCreate() {
     allowed_domains: [] as string[],
     allowed_departments: [] as string[],
     is_public: false,
+    header_template_id: 'professional',
   });
   const [newDomain, setNewDomain] = useState('');
   const [newDept, setNewDept] = useState('');
+
+  // Auto-save form to sessionStorage on every change
+  useEffect(() => {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+  }, [form]);
 
   const addDomain = () => {
     const d = newDomain.startsWith('@') ? newDomain : `@${newDomain}`;
@@ -69,8 +80,36 @@ export default function ElectionCreate() {
         .single();
 
       if (error) throw error;
+      const election = data;
+
+      // Apply Template
+      const template = ELECTION_TEMPLATES.find(t => t.id === form.header_template_id);
+      if (template) {
+        const sectionsData = template.sections.map((s, i) => ({
+          election_id: election.id,
+          section_type: s.type,
+          section_order: i,
+          content: {
+            ...s.content,
+            // Override title for hero/title sections if possible
+            ...(s.type === 'hero_banner' ? { title: form.title } : {}),
+            ...(s.type === 'title' && !s.content.text ? { text: form.title } : {}),
+          },
+        }));
+
+        const { error: sectionsError } = await supabase
+          .from('page_sections')
+          .insert(sectionsData);
+        
+        if (sectionsError) {
+          console.error('Failed to create template sections:', sectionsError);
+          showToast('Election created, but template failed to apply', 'info');
+        }
+      }
+
+      sessionStorage.removeItem(DRAFT_KEY); // Clear draft after successful create
       showToast('Election created successfully!', 'success');
-      navigate(`/admin/elections/${data.id}`);
+      navigate(`/admin/elections/${election.id}`);
     } catch (err: any) {
       showToast(err.message || 'Failed to create election', 'error');
     } finally {
@@ -234,6 +273,33 @@ export default function ElectionCreate() {
             <label htmlFor="is_public" className="text-sm text-slate-700">
               Make election publicly accessible (no login required to view)
             </label>
+          </div>
+        </div>
+
+        {/* Website Template */}
+        <div className="card-3d p-6 space-y-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Layout className="w-5 h-5 text-brand-600" />
+            <h2 className="section-title !mb-0">Website Template</h2>
+          </div>
+          <p className="text-slate-500 text-sm">Choose a starting layout for your election website. You can customize it later in the Page Builder.</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {ELECTION_TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setForm({ ...form, header_template_id: t.id })}
+                className={`flex flex-col p-4 rounded-xl border-2 text-left transition-all ${
+                  form.header_template_id === t.id
+                    ? 'border-brand-500 bg-brand-50'
+                    : 'border-surface-200 hover:border-brand-200 bg-white'
+                }`}
+              >
+                <div className="font-bold text-slate-900 mb-1">{t.name}</div>
+                <div className="text-xs text-slate-500 leading-relaxed">{t.description}</div>
+              </button>
+            ))}
           </div>
         </div>
 

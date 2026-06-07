@@ -40,6 +40,24 @@ export default function VoterElectionView() {
     loadElection();
   }, [electionId, user]);
 
+  // Set banner as full-page background
+  useEffect(() => {
+    if (election?.banner_url) {
+      document.body.style.backgroundImage = `url('${election.banner_url}')`;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      document.body.style.backgroundAttachment = 'fixed';
+      document.body.style.backgroundRepeat = 'no-repeat';
+    }
+    return () => {
+      document.body.style.backgroundImage = '';
+      document.body.style.backgroundSize = '';
+      document.body.style.backgroundPosition = '';
+      document.body.style.backgroundAttachment = '';
+      document.body.style.backgroundRepeat = '';
+    };
+  }, [election?.banner_url]);
+
   useEffect(() => {
     if (!election || election.status !== 'active') return;
     const interval = setInterval(() => {
@@ -196,49 +214,192 @@ export default function VoterElectionView() {
   const isActive = election.status === 'active' && new Date() <= new Date(election.end_date);
   const hasVoted = !!existingVote;
 
+  // Glass card class — opaque when no banner, frosted when banner is set
+  const glassCard = election.banner_url
+    ? 'bg-white/70 backdrop-blur-md border border-white/40 shadow-lg rounded-xl'
+    : 'card-3d';
+
+  const hasCandidateCardsSection = sections.some(s => s.section_type === 'candidate_cards');
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in-up">
       {/* Back button */}
-      <button onClick={() => navigate('/voter')} className="flex items-center gap-2 text-slate-500 hover:text-slate-700 text-sm transition-colors">
+      <button
+        onClick={() => navigate('/voter')}
+        className={`flex items-center gap-2 text-sm transition-colors ${
+          election.banner_url ? 'text-white/80 hover:text-white drop-shadow' : 'text-slate-500 hover:text-slate-700'
+        }`}
+      >
         <ArrowLeft className="w-4 h-4" /> Back to Elections
       </button>
 
-      {/* Render page sections */}
-      {sections.length > 0 ? (
-        sections.map((section) => (
+      {/* Hero title section — always shown */}
+      <div className={`${glassCard} p-8 text-center`}>
+        <h1 className="text-3xl font-bold text-slate-900 mb-2">{election.title}</h1>
+        {election.description && (
+          <p className="text-slate-600 mt-2 max-w-2xl mx-auto">{election.description}</p>
+        )}
+      </div>
+
+      {/* Render page sections (if any) */}
+      {sections.length > 0 && sections.map((section) => {
+        if (section.section_type === 'candidate_cards') {
+          return (
+            <div key={section.id} className="space-y-6">
+              {/* Candidate Comparison */}
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-slate-900">Candidates</h2>
+                <button
+                  onClick={() => setShowComparison(!showComparison)}
+                  className="btn-secondary text-sm !px-4 !py-2"
+                >
+                  {showComparison ? 'Hide' : 'Show'} Comparison
+                </button>
+              </div>
+
+              {showComparison && (
+                <div className={`${glassCard} overflow-hidden`}>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-surface-200">
+                        <th className="px-4 py-3 text-left text-xs text-slate-500 font-medium">Attribute</th>
+                        {candidates.map((c) => (
+                          <th key={c.id} className="px-4 py-3 text-left text-xs text-slate-500 font-medium">{c.name}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-200">
+                      <tr>
+                        <td className="px-4 py-3 text-slate-500">Position</td>
+                        {candidates.map((c) => (
+                          <td key={c.id} className="px-4 py-3 text-slate-800">{c.position || '-'}</td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-3 text-slate-500">Bio</td>
+                        {candidates.map((c) => (
+                          <td key={c.id} className="px-4 py-3 text-slate-800 max-w-xs line-clamp-2">{c.bio || '-'}</td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="px-4 py-3 text-slate-500">Achievements</td>
+                        {candidates.map((c) => (
+                          <td key={c.id} className="px-4 py-3 text-slate-800">
+                            {c.achievements.length > 0 ? c.achievements.join(', ') : '-'}
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Candidate Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {candidates.map((candidate) => {
+                  const isExpanded = expandedCandidate === candidate.id;
+                  const isSelected = selectedCandidate === candidate.id;
+                  const isVotedFor = existingVote?.candidate_id === candidate.id;
+
+                  return (
+                    <div
+                      key={candidate.id}
+                      className={`${glassCard} p-5 transition-all ${
+                        isSelected ? 'ring-2 ring-brand-300' :
+                        isVotedFor ? 'border-emerald-300' : ''
+                      }`}
+                    >
+                      <div className="flex items-start gap-4">
+                        {candidate.photo_url ? (
+                          <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                            <img src={candidate.photo_url} alt={candidate.name} className="w-full h-full object-cover" />
+                          </div>
+                        ) : (
+                          <div className="w-20 h-20 rounded-lg bg-surface-200 flex items-center justify-center flex-shrink-0">
+                            <User className="w-10 h-10 text-slate-400" />
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="text-lg font-semibold text-slate-900">{candidate.name}</h3>
+                            {isVotedFor && <CheckCircle className="w-4 h-4 text-emerald-600" />}
+                          </div>
+                          {candidate.position && (
+                            <p className="text-brand-600 text-sm mb-2">{candidate.position}</p>
+                          )}
+                          {candidate.bio && <p className="text-slate-500 text-sm line-clamp-2">{candidate.bio}</p>}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => setExpandedCandidate(isExpanded ? null : candidate.id)}
+                        className="w-full flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-slate-700 mt-3 py-1 transition-colors"
+                      >
+                        {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                        {isExpanded ? 'Show less' : 'View manifesto & achievements'}
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-3 pt-3 border-t border-surface-200 space-y-3">
+                          {candidate.manifesto && (
+                            <div>
+                              <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
+                                <FileText className="w-3 h-3" /> Manifesto
+                              </h4>
+                              <p className="text-slate-500 text-sm leading-relaxed">{candidate.manifesto}</p>
+                            </div>
+                          )}
+                          {candidate.achievements.length > 0 && (
+                            <div>
+                              <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
+                                <Trophy className="w-3 h-3" /> Achievements
+                              </h4>
+                              <ul className="space-y-1">
+                                {candidate.achievements.map((a, i) => (
+                                  <li key={i} className="text-slate-500 text-sm flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 bg-amber-600 rounded-full flex-shrink-0" />
+                                    {a}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {isActive && !hasVoted && (
+                        <button
+                          onClick={() => setSelectedCandidate(candidate.id)}
+                          className={`w-full mt-4 py-2.5 rounded-lg font-medium text-sm transition-all ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-brand-400/20'
+                              : 'bg-surface-50 text-slate-700 hover:bg-surface-100 border border-brand-200'
+                          }`}
+                        >
+                          {isSelected ? 'Selected' : 'Select Candidate'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
+        return (
           <RenderSection
             key={section.id}
             section={section}
             election={election}
             countdown={countdown}
           />
-        ))
-      ) : (
-        <>
-          {/* Default view when no custom page built */}
-          {election.banner_url && (
-            <div className="relative h-72 rounded-xl overflow-hidden">
-              <img src={election.banner_url} alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-white/80 to-transparent" />
-              <div className="absolute bottom-6 left-6">
-                <h1 className="text-3xl font-bold text-slate-900">{election.title}</h1>
-                {election.description && <p className="text-slate-700 mt-2">{election.description}</p>}
-              </div>
-            </div>
-          )}
-
-          {!election.banner_url && (
-            <div className="text-center">
-              <h1 className="text-3xl font-bold text-slate-900">{election.title}</h1>
-              {election.description && <p className="text-slate-500 mt-2">{election.description}</p>}
-            </div>
-          )}
-        </>
-      )}
+        );
+      })}
 
       {/* Countdown */}
       {isActive && (
-        <div className="card-3d p-6 text-center">
+        <div className={`${glassCard} p-6 text-center`}>
           <p className="text-slate-500 mb-3">Time Remaining</p>
           <div className="flex items-center justify-center gap-8">
             {[
@@ -258,26 +419,16 @@ export default function VoterElectionView() {
 
       {/* Already voted notice */}
       {hasVoted && (
-        <div className="card-3d p-6 border border-emerald-300 text-center">
+        <div className={`${glassCard} p-6 border border-emerald-300 text-center`}>
           <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
           <h2 className="text-xl font-bold text-emerald-600 mb-2">Vote Submitted</h2>
           <p className="text-slate-500">Your vote has been recorded and secured on the blockchain.</p>
         </div>
       )}
 
-      {/* Candidate Comparison */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-900">Candidates</h2>
-        <button
-          onClick={() => setShowComparison(!showComparison)}
-          className="btn-secondary text-sm !px-4 !py-2"
-        >
-          {showComparison ? 'Hide' : 'Show'} Comparison
-        </button>
-      </div>
-
-      {showComparison && (
-        <div className="card-3d overflow-hidden">
+      {/* Candidate Comparison (render here if not rendered inline) */}
+      {!hasCandidateCardsSection && showComparison && (
+        <div className={`${glassCard} overflow-hidden`}>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-surface-200">
@@ -313,101 +464,115 @@ export default function VoterElectionView() {
         </div>
       )}
 
-      {/* Candidate Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {candidates.map((candidate) => {
-          const isExpanded = expandedCandidate === candidate.id;
-          const isSelected = selectedCandidate === candidate.id;
-          const isVotedFor = existingVote?.candidate_id === candidate.id;
-
-          return (
-            <div
-              key={candidate.id}
-              className={`card-3d p-5 transition-all ${
-                isSelected ? 'border-brand-300 ring-2 ring-brand-200' :
-                isVotedFor ? 'border-emerald-300' : 'hover:border-brand-200'
-              }`}
+      {/* Candidate Cards (only if not rendered inline as a section) */}
+      {!hasCandidateCardsSection && (
+        <>
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900">Candidates</h2>
+            <button
+              onClick={() => setShowComparison(!showComparison)}
+              className="btn-secondary text-sm !px-4 !py-2"
             >
-              <div className="flex items-start gap-4">
-                {candidate.photo_url ? (
-                  <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
-                    <img src={candidate.photo_url} alt={candidate.name} className="w-full h-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="w-20 h-20 rounded-lg bg-surface-200 flex items-center justify-center flex-shrink-0">
-                    <User className="w-10 h-10 text-slate-400" />
-                  </div>
-                )}
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-lg font-semibold text-slate-900">{candidate.name}</h3>
-                    {isVotedFor && <CheckCircle className="w-4 h-4 text-emerald-600" />}
-                  </div>
-                  {candidate.position && (
-                    <p className="text-brand-600 text-sm mb-2">{candidate.position}</p>
-                  )}
-                  {candidate.bio && <p className="text-slate-500 text-sm line-clamp-2">{candidate.bio}</p>}
-                </div>
-              </div>
+              {showComparison ? 'Hide' : 'Show'} Comparison
+            </button>
+          </div>
 
-              {/* Expandable manifesto & achievements */}
-              <button
-                onClick={() => setExpandedCandidate(isExpanded ? null : candidate.id)}
-                className="w-full flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-slate-700 mt-3 py-1 transition-colors"
-              >
-                {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                {isExpanded ? 'Show less' : 'View manifesto & achievements'}
-              </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {candidates.map((candidate) => {
+              const isExpanded = expandedCandidate === candidate.id;
+              const isSelected = selectedCandidate === candidate.id;
+              const isVotedFor = existingVote?.candidate_id === candidate.id;
 
-              {isExpanded && (
-                <div className="mt-3 pt-3 border-t border-surface-200 space-y-3">
-                  {candidate.manifesto && (
-                    <div>
-                      <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
-                        <FileText className="w-3 h-3" /> Manifesto
-                      </h4>
-                      <p className="text-slate-500 text-sm leading-relaxed">{candidate.manifesto}</p>
-                    </div>
-                  )}
-                  {candidate.achievements.length > 0 && (
-                    <div>
-                      <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
-                        <Trophy className="w-3 h-3" /> Achievements
-                      </h4>
-                      <ul className="space-y-1">
-                        {candidate.achievements.map((a, i) => (
-                          <li key={i} className="text-slate-500 text-sm flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 bg-amber-600 rounded-full flex-shrink-0" />
-                            {a}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Vote button for each candidate */}
-              {isActive && !hasVoted && (
-                <button
-                  onClick={() => setSelectedCandidate(candidate.id)}
-                  className={`w-full mt-4 py-2.5 rounded-lg font-medium text-sm transition-all ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-brand-400/20'
-                      : 'bg-surface-50 text-slate-700 hover:bg-surface-100 border border-brand-200'
+              return (
+                <div
+                  key={candidate.id}
+                  className={`${glassCard} p-5 transition-all ${
+                    isSelected ? 'ring-2 ring-brand-300' :
+                    isVotedFor ? 'border-emerald-300' : ''
                   }`}
                 >
-                  {isSelected ? 'Selected' : 'Select Candidate'}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                  <div className="flex items-start gap-4">
+                    {candidate.photo_url ? (
+                      <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                        <img src={candidate.photo_url} alt={candidate.name} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-20 h-20 rounded-lg bg-surface-200 flex items-center justify-center flex-shrink-0">
+                        <User className="w-10 h-10 text-slate-400" />
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="text-lg font-semibold text-slate-900">{candidate.name}</h3>
+                        {isVotedFor && <CheckCircle className="w-4 h-4 text-emerald-600" />}
+                      </div>
+                      {candidate.position && (
+                        <p className="text-brand-600 text-sm mb-2">{candidate.position}</p>
+                      )}
+                      {candidate.bio && <p className="text-slate-500 text-sm line-clamp-2">{candidate.bio}</p>}
+                    </div>
+                  </div>
+
+                  {/* Expandable manifesto & achievements */}
+                  <button
+                    onClick={() => setExpandedCandidate(isExpanded ? null : candidate.id)}
+                    className="w-full flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-slate-700 mt-3 py-1 transition-colors"
+                  >
+                    {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    {isExpanded ? 'Show less' : 'View manifesto & achievements'}
+                  </button>
+
+                  {isExpanded && (
+                    <div className="mt-3 pt-3 border-t border-surface-200 space-y-3">
+                      {candidate.manifesto && (
+                        <div>
+                          <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
+                            <FileText className="w-3 h-3" /> Manifesto
+                          </h4>
+                          <p className="text-slate-500 text-sm leading-relaxed">{candidate.manifesto}</p>
+                        </div>
+                      )}
+                      {candidate.achievements.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-medium text-slate-900 flex items-center gap-1 mb-1">
+                            <Trophy className="w-3 h-3" /> Achievements
+                          </h4>
+                          <ul className="space-y-1">
+                            {candidate.achievements.map((a, i) => (
+                              <li key={i} className="text-slate-500 text-sm flex items-center gap-2">
+                                <span className="w-1.5 h-1.5 bg-amber-600 rounded-full flex-shrink-0" />
+                                {a}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Vote button for each candidate */}
+                  {isActive && !hasVoted && (
+                    <button
+                      onClick={() => setSelectedCandidate(candidate.id)}
+                      className={`w-full mt-4 py-2.5 rounded-lg font-medium text-sm transition-all ${
+                        isSelected
+                          ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-brand-400/20'
+                          : 'bg-surface-50 text-slate-700 hover:bg-surface-100 border border-brand-200'
+                      }`}
+                    >
+                      {isSelected ? 'Selected' : 'Select Candidate'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {/* Submit vote */}
       {isActive && !hasVoted && selectedCandidate && (
-        <div className="card-3d p-6 border border-brand-200 text-center">
+        <div className={`${glassCard} p-6 border border-brand-200 text-center`}>
           <Shield className="w-8 h-8 text-brand-600 mx-auto mb-3" />
           <h2 className="text-lg font-bold text-slate-900 mb-2">Confirm Your Vote</h2>
           <p className="text-slate-500 text-sm mb-4">
@@ -429,7 +594,7 @@ export default function VoterElectionView() {
       )}
 
       {!isActive && !hasVoted && (
-        <div className="card-3d p-6 text-center border border-amber-200">
+        <div className={`${glassCard} p-6 text-center border border-amber-200`}>
           <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-3" />
           <h2 className="text-lg font-bold text-slate-900 mb-2">Voting Not Available</h2>
           <p className="text-slate-500 text-sm">

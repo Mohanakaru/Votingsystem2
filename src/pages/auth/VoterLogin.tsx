@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../components/common/Toast';
 import { Vote, Mail, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 export default function VoterLogin() {
   const [step, setStep] = useState<'email' | 'otp'>('email');
@@ -12,12 +13,26 @@ export default function VoterLogin() {
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { user, role, refreshProfile } = useAuth();
+
+  /* ── Redirect if already logged in as voter ── */
+  useEffect(() => {
+    if (user && role === 'voter') {
+      navigate('/voter');
+    }
+  }, [user, role, navigate]);
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email });
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: true,
+          // No emailRedirectTo = Supabase sends 6-digit OTP code, not magic link
+        },
+      });
       if (error) throw error;
       setStep('otp');
       showToast('OTP sent to your email', 'success');
@@ -56,8 +71,8 @@ export default function VoterLogin() {
           if (profileError) throw profileError;
         }
 
+        await refreshProfile();
         showToast('Login successful!', 'success');
-        navigate('/voter');
       }
     } catch (err: any) {
       showToast(err.message || 'Invalid OTP', 'error');
@@ -129,9 +144,9 @@ export default function VoterLogin() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   className="input-field text-center text-2xl tracking-[0.5em] font-mono"
-                  placeholder="000000"
+                  placeholder="00000000"
                   required
-                  maxLength={6}
+                  maxLength={8}
                 />
               </div>
               <button type="submit" disabled={loading} className="btn-gradient w-full">

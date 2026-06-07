@@ -207,7 +207,9 @@ export default function BlockchainViewer() {
                         </div>
                         <div>
                           <span className="text-slate-500">Vote ID:</span>{' '}
-                          <span className="text-slate-700 font-mono">{block.vote_id.slice(0, 8)}...</span>
+                          <span className="text-slate-700 font-mono">
+                            {block.vote_id ? `${block.vote_id.slice(0, 8)}...` : 'Genesis'}
+                          </span>
                         </div>
                       </div>
                       <div className="space-y-1">
